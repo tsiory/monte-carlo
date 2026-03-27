@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Monte Carlo — Simulation de Trading</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a1118;
+    color: #e0e6ed;
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+    min-height: 100vh;
+    padding: 24px 20px;
+  }
+
+  .header { margin-bottom: 28px; }
+  .header-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #00ffa3; box-shadow: 0 0 8px #00ffa366; }
+  .header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; color: #fff; }
+  .header-sub { font-size: 12px; color: #5a7a8a; margin: 4px 0 0 18px; }
+
+  .params-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+    background: #111d28;
+    border: 1px solid #1a2d3d;
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .param-label {
+    font-size: 11px; color: #5a7a8a; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 4px; display: block;
+  }
+
+  .param-input {
+    background: #0a1118; border: 1px solid #1a2d3d; border-radius: 6px;
+    color: #e0e6ed; padding: 8px 10px; font-size: 14px;
+    font-family: 'JetBrains Mono', monospace; width: 100%; outline: none;
+  }
+  .param-input:focus { border-color: #00ffa3; }
+
+  .stats-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+
+  .stat-card {
+    background: #111d28; border: 1px solid #1a2d3d; border-radius: 8px;
+    padding: 14px 16px; min-width: 130px; flex: 1 1 130px;
+  }
+  .stat-label { font-size: 11px; color: #5a7a8a; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .stat-value { font-size: 22px; font-weight: 700; }
+  .stat-sub { font-size: 11px; color: #5a7a8a; margin-top: 2px; }
+
+  .section { margin-bottom: 28px; }
+  .section-title { font-size: 14px; font-weight: 600; color: #8aa0b0; margin-bottom: 10px; letter-spacing: 0.5px; }
+  .chart-box {
+    background: #111d28; border: 1px solid #1a2d3d; border-radius: 10px;
+    padding: 12px; overflow-x: auto;
+  }
+
+  .percentiles-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px;
+  }
+  .perc-item { text-align: center; padding: 8px 4px; }
+  .perc-label { font-size: 10px; color: #5a7a8a; margin-bottom: 2px; }
+  .perc-value { font-size: 16px; font-weight: 700; }
+  .perc-mult { font-size: 10px; color: #5a7a8a; }
+
+  .footer { text-align: center; margin-top: 20px; font-size: 11px; color: #3a5060; }
+
+  .btn-run {
+    background: #00ffa3; color: #0a1118; border: none; border-radius: 6px;
+    padding: 10px 20px; font-size: 14px; font-weight: 700; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; letter-spacing: 0.5px;
+    transition: all 0.15s;
+  }
+  .btn-run:hover { background: #00e096; transform: translateY(-1px); }
+  .btn-run:active { transform: translateY(0); }
+
+  .chart-box svg { width: 100%; height: auto; }
+
+  @media (max-width: 600px) {
+    body { padding: 16px 12px; }
+    .header h1 { font-size: 16px; }
+    .params-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px; }
+    .params-grid > div:last-child { grid-column: 1 / -1; }
+    .btn-run { width: 100%; }
+    .stat-card { min-width: 0; flex: 1 1 45%; padding: 10px 12px; }
+    .stat-value { font-size: 18px; }
+    .stats-row { gap: 8px; }
+    .percentiles-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .perc-value { font-size: 13px; }
+    .section-title { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div class="dot"></div>
+    <h1>Monte Carlo — Simulation de Trading</h1>
+  </div>
+  <p class="header-sub" id="subtitle"></p>
+</div>
+
+<div class="params-grid">
+  <div>
+    <label class="param-label">Capital ($)</label>
+    <input class="param-input" type="number" id="p-capital" value="100" />
+  </div>
+  <div>
+    <label class="param-label">Risque (%)</label>
+    <input class="param-input" type="number" id="p-risk" value="5" step="1" />
+  </div>
+  <div>
+    <label class="param-label">Risk:Reward</label>
+    <input class="param-input" type="number" id="p-rr" value="5" step="0.5" />
+  </div>
+  <div>
+    <label class="param-label">Winrate (%)</label>
+    <input class="param-input" type="number" id="p-winrate" value="40" step="1" />
+  </div>
+  <div>
+    <label class="param-label">Trades/mois</label>
+    <input class="param-input" type="number" id="p-tpm" value="3" />
+  </div>
+  <div>
+    <label class="param-label">Mois</label>
+    <input class="param-input" type="number" id="p-months" value="12" />
+  </div>
+  <div>
+    <label class="param-label">Simulations</label>
+    <input class="param-input" type="number" id="p-sims" value="10000" step="1000" />
+  </div>
+  <div style="display:flex;align-items:flex-end;">
+    <button class="btn-run" onclick="runAndRender()">▶ SIMULER</button>
+  </div>
+</div>
+
+<div class="stats-row" id="stats-row"></div>
+
+<div class="section">
+  <h2 class="section-title">COURBES D'ÉQUITÉ (200 simulations)</h2>
+  <div class="chart-box" id="equity-container"><svg id="equity-svg" viewBox="0 0 700 320" preserveAspectRatio="xMidYMid meet"></svg></div>
+</div>
+
+<div class="section">
+  <h2 class="section-title">DISTRIBUTION DES CAPITAUX FINAUX</h2>
+  <div class="chart-box" id="hist-container"><svg id="hist-svg" viewBox="0 0 700 230" preserveAspectRatio="xMidYMid meet"></svg></div>
+</div>
+
+<div class="section">
+  <div class="chart-box" style="padding:16px;">
+    <h2 class="section-title" style="margin-bottom:12px;">PERCENTILES</h2>
+    <div class="percentiles-grid" id="percentiles"></div>
+  </div>
+</div>
+
+<div class="footer" id="footer"></div>
+
+<script>
+function getParams() {
+  return {
+    capital: parseFloat(document.getElementById('p-capital').value) || 100,
+    riskPct: (parseFloat(document.getElementById('p-risk').value) || 5) / 100,
+    rr: parseFloat(document.getElementById('p-rr').value) || 5,
+    winrate: (parseFloat(document.getElementById('p-winrate').value) || 40) / 100,
+    tradesPerMonth: parseInt(document.getElementById('p-tpm').value) || 3,
+    months: parseInt(document.getElementById('p-months').value) || 12,
+    simulations: parseInt(document.getElementById('p-sims').value) || 10000,
+  };
+}
+
+function simulate(p) {
+  const totalTrades = p.tradesPerMonth * p.months;
+  const finals = [];
+  const paths = [];
+
+  for (let s = 0; s < p.simulations; s++) {
+    let c = p.capital;
+    const path = s < 200 ? [c] : null;
+    for (let t = 0; t < totalTrades; t++) {
+      c *= Math.random() < p.winrate ? (1 + p.riskPct * p.rr) : (1 - p.riskPct);
+      if (path) path.push(c);
+    }
+    finals.push(c);
+    if (path) paths.push(path);
+  }
+
+  finals.sort((a, b) => a - b);
+  const pct = (q) => finals[Math.floor(q * finals.length)];
+  const avg = finals.reduce((a, b) => a + b, 0) / finals.length;
+
+  // histogram
+  const p5 = pct(0.05), p95 = pct(0.95);
+  const hMin = finals[0], hMax = p95;
+  const buckets = 40;
+  const bSize = (hMax - hMin) / buckets;
+  const hist = Array(buckets).fill(0);
+  for (const c of finals) {
+    const idx = Math.min(Math.floor((c - hMin) / bSize), buckets - 1);
+    if (idx >= 0) hist[idx]++;
+  }
+  const histData = hist.map((count, i) => ({
+    start: hMin + i * bSize,
+    end: hMin + (i + 1) * bSize,
+    count
+  }));
+
+  return {
+    avg, median: pct(0.5),
+    p5, p10: pct(0.1), p25: pct(0.25), p75: pct(0.75), p90: pct(0.9), p95,
+    min: finals[0], max: finals[finals.length - 1],
+    loseHalfPct: ((finals.filter(c => c < p.capital * 0.5).length / finals.length) * 100).toFixed(1),
+    profitablePct: ((finals.filter(c => c > p.capital).length / finals.length) * 100).toFixed(1),
+    histData, paths, totalTrades
+  };
+}
+
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+function drawEquity(result, p) {
+  const svg = document.getElementById('equity-svg');
+  svg.innerHTML = '';
+  const W = 700, H = 320;
+  const maxVal = result.p95 * 1.3;
+  const minVal = Math.max(0, result.p5 * 0.5);
+  const toX = i => (i / result.totalTrades) * W;
+  const toY = v => H - ((Math.min(v, maxVal) - minVal) / (maxVal - minVal)) * H;
+
+  // bg
+  const defs = svgEl('defs');
+  defs.innerHTML = '<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f1923"/><stop offset="100%" stop-color="#0a1118"/></linearGradient>';
+  svg.appendChild(defs);
+  svg.appendChild(svgEl('rect', { width: W, height: H, fill: 'url(#bg)', rx: 4 }));
+
+  // grid
+  [0.25, 0.5, 0.75].forEach(pct => {
+    svg.appendChild(svgEl('line', { x1: 0, y1: H * pct, x2: W, y2: H * pct, stroke: '#1a2d3d', 'stroke-width': 1 }));
+  });
+
+  // capital line
+  svg.appendChild(svgEl('line', { x1: 0, y1: toY(p.capital), x2: W, y2: toY(p.capital), stroke: '#334455', 'stroke-width': 1, 'stroke-dasharray': '4,4' }));
+
+  const makePath = path => path.map((v, i) => `${i === 0 ? 'M' : 'L'}${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(' ');
+
+  // sample paths
+  const sorted = [...result.paths].sort((a, b) => a[a.length - 1] - b[b.length - 1]);
+  const sample = result.paths.filter((_, i) => i % 2 === 0).slice(0, 100);
+
+  sample.forEach(path => {
+    const profitable = path[path.length - 1] > p.capital;
+    const el = svgEl('path', {
+      d: makePath(path), fill: 'none',
+      stroke: profitable ? '#00e09688' : '#ff5a5a55', 'stroke-width': '0.6'
+    });
+    svg.appendChild(el);
+  });
+
+  // worst, best, median
+  const worst = sorted[0], best = sorted[sorted.length - 1], med = sorted[Math.floor(sorted.length / 2)];
+  svg.appendChild(svgEl('path', { d: makePath(worst), fill: 'none', stroke: '#ff4444', 'stroke-width': 1.5, opacity: 0.7 }));
+  svg.appendChild(svgEl('path', { d: makePath(best), fill: 'none', stroke: '#00ffa3', 'stroke-width': 1.5, opacity: 0.7 }));
+  svg.appendChild(svgEl('path', { d: makePath(med), fill: 'none', stroke: '#ffd700', 'stroke-width': 2 }));
+
+  // legend
+  [[12, '#ffd700', 'Médiane'], [100, '#00ffa3', 'Meilleur'], [200, '#ff4444', 'Pire']].forEach(([x, col, label]) => {
+    svg.appendChild(svgEl('line', { x1: x, y1: 16, x2: x + 16, y2: 16, stroke: col, 'stroke-width': 2 }));
+    const t = svgEl('text', { x: x + 21, y: 20, fill: col, 'font-size': 11, 'font-family': "'JetBrains Mono', monospace" });
+    t.textContent = label;
+    svg.appendChild(t);
+  });
+}
+
+function drawHistogram(result, p) {
+  const svg = document.getElementById('hist-svg');
+  svg.innerHTML = '';
+  const W = 700, H = 200;
+  const data = result.histData;
+  const maxCount = Math.max(...data.map(d => d.count));
+  const bw = W / data.length;
+
+  svg.appendChild(svgEl('rect', { width: W, height: H, fill: '#0f1923', rx: 4 }));
+
+  const getColor = s => s < p.capital ? '#ff5a5a' : s < p.capital * 3 ? '#ff9f43' : s < p.capital * 8 ? '#00e096' : '#00ffa3';
+
+  data.forEach((d, i) => {
+    const bh = (d.count / maxCount) * (H - 20);
+    svg.appendChild(svgEl('rect', {
+      x: i * bw + 1, y: H - bh, width: bw - 2, height: bh,
+      fill: getColor(d.start), opacity: 0.8, rx: 1
+    }));
+  });
+
+  // x labels
+  data.filter((_, i) => i % 8 === 0).forEach(d => {
+    const i = data.indexOf(d);
+    const t = svgEl('text', {
+      x: i * bw + bw / 2, y: H + 16, fill: '#5a7a8a', 'font-size': 10,
+      'text-anchor': 'middle', 'font-family': "'JetBrains Mono', monospace"
+    });
+    t.textContent = '$' + d.start.toFixed(0);
+    svg.appendChild(t);
+  });
+
+  // capital marker
+  const idx = data.findIndex(d => d.start <= p.capital && d.end > p.capital);
+  if (idx >= 0) {
+    const x = idx * bw + bw / 2;
+    svg.appendChild(svgEl('line', { x1: x, y1: 0, x2: x, y2: H, stroke: '#ffffff44', 'stroke-width': 1, 'stroke-dasharray': '3,3' }));
+    const t = svgEl('text', { x, y: H + 28, fill: '#aaa', 'font-size': 9, 'text-anchor': 'middle', 'font-family': "'JetBrains Mono', monospace" });
+    t.textContent = 'Capital initial';
+    svg.appendChild(t);
+  }
+}
+
+function renderStats(result, p) {
+  const cards = [
+    ['Médiane', `$${result.median.toFixed(0)}`, `×${(result.median / p.capital).toFixed(1)}`, '#ffd700'],
+    ['Moyenne', `$${result.avg.toFixed(0)}`, `×${(result.avg / p.capital).toFixed(1)}`, '#00e096'],
+    ['Profitable', `${result.profitablePct}%`, 'des simulations', '#00ffa3'],
+    ['Pire 5%', `$${result.p5.toFixed(0)}`, '', '#ff5a5a'],
+    ['Top 5%', `$${result.p95.toFixed(0)}`, '', '#00ffa3'],
+    ['Perte >50%', `${result.loseHalfPct}%`, 'de chance', parseFloat(result.loseHalfPct) > 10 ? '#ff5a5a' : '#5a7a8a'],
+  ];
+
+  document.getElementById('stats-row').innerHTML = cards.map(([label, value, sub, color]) => `
+    <div class="stat-card">
+      <div class="stat-label">${label}</div>
+      <div class="stat-value" style="color:${color}">${value}</div>
+      ${sub ? `<div class="stat-sub">${sub}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderPercentiles(result, p) {
+  const items = [
+    ['P5 (pire)', result.p5, '#ff5a5a'],
+    ['P10', result.p10, '#ff7a5a'],
+    ['P25', result.p25, '#ff9f43'],
+    ['P50 (méd.)', result.median, '#ffd700'],
+    ['P75', result.p75, '#00e096'],
+    ['P90', result.p90, '#00ffa3'],
+    ['P95 (top)', result.p95, '#00ffa3'],
+  ];
+
+  document.getElementById('percentiles').innerHTML = items.map(([label, val, color]) => `
+    <div class="perc-item">
+      <div class="perc-label">${label}</div>
+      <div class="perc-value" style="color:${color}">$${val.toFixed(0)}</div>
+      <div class="perc-mult">×${(val / p.capital).toFixed(1)}</div>
+    </div>
+  `).join('');
+}
+
+function runAndRender() {
+  const p = getParams();
+  const totalTrades = p.tradesPerMonth * p.months;
+
+  document.getElementById('subtitle').textContent =
+    `${p.simulations.toLocaleString()} simulations • ${totalTrades} trades sur ${p.months} mois`;
+  document.getElementById('footer').textContent =
+    `Swing Trading • WR ${(p.winrate * 100).toFixed(0)}% • RR 1:${p.rr} • Risque ${(p.riskPct * 100).toFixed(0)}%/trade`;
+
+  const result = simulate(p);
+  renderStats(result, p);
+  drawEquity(result, p);
+  drawHistogram(result, p);
+  renderPercentiles(result, p);
+}
+
+// Run on load
+runAndRender();
+
+// Auto-run on input change
+document.querySelectorAll('.param-input').forEach(input => {
+  input.addEventListener('change', runAndRender);
+});
+</script>
+
+</body>
+</html>
