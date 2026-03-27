@@ -14,25 +14,31 @@
     color: #e0e6ed;
     font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
     min-height: 100vh;
-    padding: 24px 20px;
+    padding: 16px 12px;
   }
 
-  .header { margin-bottom: 28px; }
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  .header { margin-bottom: 20px; }
   .header-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #00ffa3; box-shadow: 0 0 8px #00ffa366; }
-  .header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; color: #fff; }
+  .header h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.5px; color: #fff; }
   .header-sub { font-size: 12px; color: #5a7a8a; margin: 4px 0 0 18px; }
 
   .params-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: 12px;
-    margin-bottom: 28px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
     background: #111d28;
     border: 1px solid #1a2d3d;
     border-radius: 10px;
-    padding: 16px;
+    padding: 12px;
   }
+  .params-grid > div:last-child { grid-column: 1 / -1; }
 
   .param-label {
     font-size: 11px; color: #5a7a8a; text-transform: uppercase;
@@ -46,29 +52,31 @@
   }
   .param-input:focus { border-color: #00ffa3; }
 
-  .stats-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+  .stats-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 
   .stat-card {
     background: #111d28; border: 1px solid #1a2d3d; border-radius: 8px;
-    padding: 14px 16px; min-width: 130px; flex: 1 1 130px;
+    padding: 10px 12px; min-width: 0; flex: 1 1 45%;
   }
   .stat-label { font-size: 11px; color: #5a7a8a; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
-  .stat-value { font-size: 22px; font-weight: 700; }
+  .stat-value { font-size: 18px; font-weight: 700; }
   .stat-sub { font-size: 11px; color: #5a7a8a; margin-top: 2px; }
 
-  .section { margin-bottom: 28px; }
-  .section-title { font-size: 14px; font-weight: 600; color: #8aa0b0; margin-bottom: 10px; letter-spacing: 0.5px; }
+  .charts-layout { display: flex; flex-direction: column; gap: 20px; margin-bottom: 20px; }
+
+  .section { }
+  .section-title { font-size: 12px; font-weight: 600; color: #8aa0b0; margin-bottom: 10px; letter-spacing: 0.5px; }
   .chart-box {
     background: #111d28; border: 1px solid #1a2d3d; border-radius: 10px;
     padding: 12px; overflow-x: auto;
   }
 
   .percentiles-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
   }
   .perc-item { text-align: center; padding: 8px 4px; }
   .perc-label { font-size: 10px; color: #5a7a8a; margin-bottom: 2px; }
-  .perc-value { font-size: 16px; font-weight: 700; }
+  .perc-value { font-size: 13px; font-weight: 700; }
   .perc-mult { font-size: 10px; color: #5a7a8a; }
 
   .footer { text-align: center; margin-top: 20px; font-size: 11px; color: #3a5060; }
@@ -77,29 +85,68 @@
     background: #00ffa3; color: #0a1118; border: none; border-radius: 6px;
     padding: 10px 20px; font-size: 14px; font-weight: 700; cursor: pointer;
     font-family: 'JetBrains Mono', monospace; letter-spacing: 0.5px;
-    transition: all 0.15s;
+    transition: all 0.15s; width: 100%;
   }
   .btn-run:hover { background: #00e096; transform: translateY(-1px); }
   .btn-run:active { transform: translateY(0); }
 
   .chart-box svg { width: 100%; height: auto; }
 
-  @media (max-width: 600px) {
-    body { padding: 16px 12px; }
-    .header h1 { font-size: 16px; }
-    .params-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px; }
-    .params-grid > div:last-child { grid-column: 1 / -1; }
-    .btn-run { width: 100%; }
-    .stat-card { min-width: 0; flex: 1 1 45%; padding: 10px 12px; }
-    .stat-value { font-size: 18px; }
-    .stats-row { gap: 8px; }
-    .percentiles-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; }
-    .perc-value { font-size: 13px; }
-    .section-title { font-size: 12px; }
+  /* ── Tablet (≥ 640px) ── */
+  @media (min-width: 640px) {
+    body { padding: 24px 20px; }
+    .header { margin-bottom: 24px; }
+    .header h1 { font-size: 20px; }
+    .params-grid {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px; padding: 16px;
+    }
+    .params-grid > div:last-child { grid-column: auto; }
+    .btn-run { width: auto; }
+    .stat-card { flex: 1 1 130px; min-width: 130px; padding: 14px 16px; }
+    .stat-value { font-size: 20px; }
+    .stats-row { gap: 10px; }
+    .section-title { font-size: 13px; }
+    .percentiles-grid { grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .perc-value { font-size: 15px; }
+  }
+
+  /* ── Desktop (≥ 1024px) ── */
+  @media (min-width: 1024px) {
+    body { padding: 40px 32px; }
+    .header { margin-bottom: 32px; }
+    .header h1 { font-size: 24px; }
+    .header-sub { font-size: 13px; }
+    .params-grid {
+      grid-template-columns: repeat(8, 1fr);
+      gap: 16px; padding: 20px;
+      margin-bottom: 32px;
+    }
+    .stats-row { gap: 12px; margin-bottom: 32px; flex-wrap: nowrap; }
+    .stat-card { flex: 1 1 0; padding: 16px 20px; }
+    .stat-value { font-size: 24px; }
+    .charts-layout { flex-direction: row; gap: 16px; margin-bottom: 32px; }
+    .charts-layout > .section { flex: 1; min-width: 0; }
+    .section-title { font-size: 14px; }
+    .percentiles-grid { gap: 10px; }
+    .perc-item { padding: 12px 6px; }
+    .perc-value { font-size: 17px; }
+    .perc-mult { font-size: 11px; }
+  }
+
+  /* ── Large desktop (≥ 1440px) ── */
+  @media (min-width: 1440px) {
+    .container { max-width: 1400px; }
+    body { padding: 48px 40px; }
+    .header h1 { font-size: 28px; }
+    .stat-value { font-size: 26px; }
+    .perc-value { font-size: 18px; }
   }
 </style>
 </head>
 <body>
+
+<div class="container">
 
 <div class="header">
   <div class="header-row">
@@ -145,14 +192,16 @@
 
 <div class="stats-row" id="stats-row"></div>
 
-<div class="section">
-  <h2 class="section-title">COURBES D'ÉQUITÉ (200 simulations)</h2>
-  <div class="chart-box" id="equity-container"><svg id="equity-svg" viewBox="0 0 700 320" preserveAspectRatio="xMidYMid meet"></svg></div>
-</div>
+<div class="charts-layout">
+  <div class="section">
+    <h2 class="section-title">COURBES D'ÉQUITÉ (200 simulations)</h2>
+    <div class="chart-box" id="equity-container"><svg id="equity-svg" viewBox="0 0 700 320" preserveAspectRatio="xMidYMid meet"></svg></div>
+  </div>
 
-<div class="section">
-  <h2 class="section-title">DISTRIBUTION DES CAPITAUX FINAUX</h2>
-  <div class="chart-box" id="hist-container"><svg id="hist-svg" viewBox="0 0 700 230" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="section">
+    <h2 class="section-title">DISTRIBUTION DES CAPITAUX FINAUX</h2>
+    <div class="chart-box" id="hist-container"><svg id="hist-svg" viewBox="0 0 700 230" preserveAspectRatio="xMidYMid meet"></svg></div>
+  </div>
 </div>
 
 <div class="section">
@@ -163,6 +212,8 @@
 </div>
 
 <div class="footer" id="footer"></div>
+
+</div><!-- .container -->
 
 <script>
 function getParams() {
